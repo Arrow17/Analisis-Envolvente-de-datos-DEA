@@ -1,47 +1,23 @@
-# Librerias
-
 library(Benchmarking)
 library(readxl)
 
-# Cargando base de datos
-dir <- file.choose()
-Datos <- read_excel(dir, col_names = T)
+datos <- read_excel("Datos_.xlsx")
 
-######### Caso Urbano 
+ambitos <- list(
+  urbano = 1:5,
+  semirural = 6:11,
+  rural = 12:24
+)
 
-#Creando los objetos
+eficiencia <- lapply(names(ambitos), function(ambito) {
+  filas <- ambitos[[ambito]]
+  x <- as.matrix(datos[filas, "GPP"])
+  y <- as.matrix(datos[filas, "IDEM"])
+  modelo <- dea(x, y, RTS = "crs", ORIENTATION = "in")
+  dea.plot(x, y, RTS = "crs", ORIENTATION = "in-out", txt = datos$Distrito[filas],
+           main = paste("Frontera DEA -", ambito), xlab = "GPP", ylab = "IDEM")
+  data.frame(ambito = ambito, distrito = datos$Distrito[filas], eficiencia = round(eff(modelo), 3))
+})
 
-X_urb <- data.frame(Datos[1:5, 3])
-Y_urb <- data.frame(Datos[1:5, 2])
-
-#Calculando puntos de eficiencia
-puntos_urb <- dea(X_urb, Y_urb, RTS = "crs", ORIENTATION = "in")
-
-dea.plot(X_urb, Y_urb, RTS = "crs", ORIENTATION = "in-out", col="black", cex=1, lwd=2, txt = T)
-
-######### Caso Semirural
-#Creando los objetos
-X_semir <- data.frame(Datos[6:11, 3])
-Y_semir <- data.frame(Datos[6:11, 2])
-
-#Calculando puntos de eficiencia
-puntos_semir <- dea(X_semir, Y_semir, RTS = "crs", ORIENTATION = "in")
-
-dea.plot(X, Y, RTS = "crs", ORIENTATION = "in-out", col="black", cex=1.2, lwd=3)
-
-######### Caso Rural
-#Creando los objetos
-
-X_rur <- data.frame(Datos[7:24, 3])
-Y_rur <- data.frame(Datos[7:24, 2])
-
-#Calculando puntos de eficiencia
-puntos <- dea(X_rur, Y_rur, RTS = "crs", ORIENTATION = "in")
-
-dea.plot(X_rur, Y_rur, RTS = "crs", ORIENTATION = "in-out", col="black", cex=1.2, lwd=3)
-
-
-
-
-
-
+resultados <- do.call(rbind, eficiencia)
+resultados[order(resultados$ambito, -resultados$eficiencia), ]
